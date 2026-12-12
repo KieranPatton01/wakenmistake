@@ -10,7 +10,7 @@ A minimalist, dark-mode, ChatGPT-style chat app with three personas:
 
 - **Frontend:** plain HTML + ES modules + Tailwind (CDN), served as-is by GitHub Pages. No build step.
 - **Auth:** Firebase Email/Password, sign-ups disabled, single allowed account.
-- **Backend:** a Cloudflare Worker that verifies the Firebase ID token, checks the allowed email, adds the hidden persona prompt and streams the reply from Google Gemini.
+- **Backend:** a Cloudflare Worker that verifies the Firebase ID token, checks the allowed email, adds the hidden persona prompt and streams the reply from the AI model.
 - **Storage:** chat history lives only in the browser's `localStorage`.
 
 ```
@@ -22,7 +22,7 @@ A minimalist, dark-mode, ChatGPT-style chat app with three personas:
 ├── _config.yml         Keeps worker/ and README off the Pages site
 └── worker/
     ├── index.js        Cloudflare Worker
-    ├── prompts.md      Persona system prompts (edit these!)
+    ├── prompts.example.md  Template for prompts.md (the real file is git-ignored)
     └── wrangler.toml   Worker config (vars, .md import rule)
 ```
 
@@ -32,10 +32,10 @@ A minimalist, dark-mode, ChatGPT-style chat app with three personas:
 
 1. Public sign-ups are disabled in Firebase, so only the account you create can sign in.
 2. After sign-in the page checks the email is `reception@cowgatehostel.co.uk`; any other account is signed out immediately with "Unauthorized account".
-3. Every request to the Worker carries `Authorization: Bearer <Firebase ID token>`. The Worker verifies the RS256 signature against Google's published keys, plus issuer, audience, expiry and issued-at, then checks the email. Failures get `401` or `403` and never reach Gemini.
-4. The Gemini key is a Worker secret. The browser only sends a persona id (`sara`, `preetum`, `gayrathe`); the prompt text is added server-side, so it can't be changed from the page.
+3. Every request to the Worker carries `Authorization: Bearer <Firebase ID token>`. The Worker verifies the RS256 signature against Google's published keys, plus issuer, audience, expiry and issued-at, then checks the email. Failures get `401` or `403` and never reach the AI model.
+4. The AI API key is a Worker secret. The browser only sends a persona id (`sara`, `preetum`, `gayrathe`); the prompt text is added server-side, so it can't be changed from the page.
 
-> Note: if this repository is public, anyone can read `worker/prompts.md` on GitHub. They still can't change what the Worker sends. `_config.yml` keeps the file off the GitHub Pages website itself.
+> The real persona prompts (`worker/prompts.md`) are kept out of this repository (it's in `.gitignore`). `worker/prompts.example.md` shows the format.
 
 ---
 
@@ -53,11 +53,19 @@ All commands are for **Windows PowerShell**. You need [Node.js](https://nodejs.o
 
 The values in `firebase-config.js` are the project's public web config; they are meant to be in the browser.
 
-### 2. Gemini API key
+### 2. AI API key
 
-Create a free key at [Google AI Studio](https://aistudio.google.com/apikey). Keep it handy for step 3. Never commit it.
+Create a free API key in your AI provider's console. Keep it handy for step 3. Never commit it.
 
 ### 3. Deploy the Cloudflare Worker
+
+First create the prompts file from the template (skip this if you already have your own `worker/prompts.md`):
+
+```powershell
+copy worker\prompts.example.md worker\prompts.md
+```
+
+Then:
 
 ```powershell
 cd worker
@@ -88,7 +96,7 @@ Settings live in `worker/wrangler.toml` under `[vars]`:
 | `ALLOWED_ORIGINS` | Comma-separated sites allowed to call the Worker. Add your custom domain here, then `npx wrangler deploy`. Any `localhost` / `127.0.0.1` port is always allowed. |
 | `ALLOWED_EMAIL` | The one account the Worker accepts. |
 | `FIREBASE_PROJECT_ID` | Firebase project whose tokens are accepted. |
-| `GEMINI_MODEL` | Gemini model id (default `gemini-3.5-flash-lite`: free tier, about 0.5s to the first word). |
+| `GEMINI_MODEL` | Model id (default is a fast free-tier model, about 0.5s to the first word). |
 | `GEMINI_THINKING_LEVEL` | `minimal`, `low`, `medium` or `high` (not every model supports every level). `minimal` is fastest. Leave empty for the model default. |
 
 ### 4. Publish on GitHub Pages
@@ -164,7 +172,7 @@ Browsers only offer install on `https://` sites or `http://localhost`. A LAN add
 
 - Chats are stored per browser. Clearing site data or using another device starts fresh.
 - Replies stream token by token; press the square button to stop a reply.
-- The free Gemini tier has rate limits. If you hit one, the error is shown in the chat.
+- The free tier has rate limits. If you hit one, the error is shown in the chat.
 
 ## License
 

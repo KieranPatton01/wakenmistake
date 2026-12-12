@@ -5,3 +5,6 @@ worker/.dev.vars
 .dev.vars
 .DS_Store
 Thumbs.db
+
+# Real persona prompts stay private (see worker/prompts.example.md)
+worker/prompts.md
