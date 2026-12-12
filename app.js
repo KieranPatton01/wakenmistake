@@ -380,7 +380,10 @@ function fillAssistant(wrap, message) {
 }
 
 function renderMarkdown(container, text) {
-  container.innerHTML = DOMPurify.sanitize(marked.parse(text));
+  container.innerHTML = DOMPurify.sanitize(marked.parse(text), {
+    FORBID_TAGS: ["style", "form", "input", "textarea", "select", "button", "iframe", "object", "embed"],
+    FORBID_ATTR: ["style"],
+  });
   for (const code of container.querySelectorAll("pre > code")) {
     const pre = code.parentElement;
     const lang = (/language-([\w+#.-]+)/.exec(code.className) || [])[1] || "";

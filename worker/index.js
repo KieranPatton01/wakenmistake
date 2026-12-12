@@ -18,6 +18,7 @@ const DEFAULT_PERSONA = "preetum";
 const MAX_MESSAGES = 100;
 const MAX_MESSAGE_CHARS = 32_000;
 const MAX_TOTAL_CHARS = 200_000;
+const MAX_BODY_BYTES = 1_000_000;
 const JWKS_URL =
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
@@ -401,9 +402,14 @@ export default {
       return json(500, { error: "The AI service is not configured yet." }, cors);
     }
 
+    if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY_BYTES) {
+      return json(413, { error: "Message is too long" }, cors);
+    }
     let body;
     try {
-      body = await request.json();
+      const raw = await request.text();
+      if (raw.length > MAX_BODY_BYTES) return json(413, { error: "Message is too long" }, cors);
+      body = JSON.parse(raw);
     } catch {
       return json(400, { error: "Body must be JSON" }, cors);
     }

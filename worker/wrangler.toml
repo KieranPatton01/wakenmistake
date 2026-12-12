@@ -20,7 +20,7 @@ ALLOWED_EMAIL = "reception@cowgatehostel.co.uk"
 # Comma-separated list of browser origins allowed to call the Worker.
 # Any http://localhost:<port> and http://127.0.0.1:<port> is always allowed.
 # Add your custom domain here later, e.g. "https://kieranpatton01.github.io,https://chat.example.com"
-ALLOWED_ORIGINS = "https://sararodriguez.co.uk,https://www.sararodriguez.co.uk,https://kieranpatton01.github.io,http://192.168.28.92:5500"
+ALLOWED_ORIGINS = "https://sararodriguez.co.uk,https://www.sararodriguez.co.uk,https://kieranpatton01.github.io"
 # Gemini model used for replies. Change this if Google retires the model.
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 # Thinking level: minimal, low, medium or high (models differ). Empty = model default.
