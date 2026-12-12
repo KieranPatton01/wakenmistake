@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+worker/.wrangler/
+worker/.dev.vars
+.dev.vars
+.DS_Store
+Thumbs.db

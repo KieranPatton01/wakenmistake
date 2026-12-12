@@ -1,0 +1,6 @@
+# GitHub Pages (Jekyll) settings.
+# Keep the Worker source (including the hidden persona prompts) and docs off the
+# public website. They are still visible in the repository itself.
+exclude:
+  - worker
+  - README.md

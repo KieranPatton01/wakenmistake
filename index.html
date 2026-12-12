@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" class="h-full bg-neutral-950">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Wake and Mistake</title>
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/github-dark.min.css"
+    />
+    <style>
+      html { font-size: 17px; }
+      html, body { height: 100%; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      [hidden] { display: none !important; }
+
+      /* Rendered Markdown inside assistant bubbles */
+      .md { line-height: 1.7; overflow-wrap: anywhere; }
+      .md > *:first-child { margin-top: 0; }
+      .md > *:last-child { margin-bottom: 0; }
+      .md p, .md ul, .md ol, .md blockquote, .md table, .md .code-wrap { margin: 0.75em 0; }
+      .md ul { list-style: disc; padding-left: 1.5em; }
+      .md ol { list-style: decimal; padding-left: 1.5em; }
+      .md li { margin: 0.25em 0; }
+      .md h1, .md h2, .md h3, .md h4 { font-weight: 600; line-height: 1.3; margin: 1.1em 0 0.5em; }
+      .md h1 { font-size: 1.4em; } .md h2 { font-size: 1.25em; } .md h3 { font-size: 1.1em; }
+      .md a { color: #7dd3fc; text-decoration: underline; }
+      .md strong { font-weight: 600; color: #fff; }
+      .md blockquote { border-left: 3px solid #525252; padding-left: 1em; color: #a3a3a3; }
+      .md hr { border-color: #404040; margin: 1.25em 0; }
+      .md table { border-collapse: collapse; display: block; overflow-x: auto; }
+      .md th, .md td { border: 1px solid #404040; padding: 0.4em 0.75em; text-align: left; }
+      .md th { background: #262626; }
+      .md :not(pre) > code { background: #262626; padding: 0.15em 0.4em; border-radius: 0.35em; font-size: 0.9em; }
+      .md .code-wrap { border-radius: 0.75rem; overflow: hidden; border: 1px solid #333; background: #0d1117; }
+      .md .code-head { display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0.75rem;
+        background: #1f1f1f; font-size: 0.75rem; color: #a3a3a3; }
+      .md .code-head button { color: #d4d4d4; padding: 0.15rem 0.5rem; border-radius: 0.35rem; }
+      .md .code-head button:hover { background: #333; }
+      .md pre { margin: 0; overflow-x: auto; }
+      .md pre code.hljs { padding: 0.9rem 1rem; background: transparent; font-size: 0.85rem; line-height: 1.55; }
+
+      /* Typing indicator */
+      .dots span { width: 7px; height: 7px; border-radius: 9999px; background: #a3a3a3; display: inline-block;
+        animation: blink 1.2s infinite ease-in-out both; }
+      .dots span:nth-child(2) { animation-delay: 0.15s; }
+      .dots span:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+
+      .stream-caret::after { content: "▍"; margin-left: 2px; animation: caret 1s steps(2) infinite; color: #a3a3a3; }
+      @keyframes caret { 50% { opacity: 0; } }
+
+      #messages::-webkit-scrollbar, #chat-list::-webkit-scrollbar { width: 8px; }
+      #messages::-webkit-scrollbar-thumb, #chat-list::-webkit-scrollbar-thumb { background: #333; border-radius: 8px; }
+    </style>
+  </head>
+
+  <body class="h-full bg-neutral-950 text-neutral-100 antialiased">
+    <!-- Boot screen while Firebase restores the session -->
+    <div id="boot-view" class="flex h-full items-center justify-center">
+      <div class="dots flex gap-1.5"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- Login gate -->
+    <main id="login-view" class="flex h-full items-center justify-center p-4" hidden>
+      <form id="login-form" class="w-full max-w-sm rounded-2xl border border-neutral-800 bg-neutral-900 p-8 shadow-2xl" novalidate>
+        <div class="mb-8 text-center">
+          <h1 class="text-2xl font-semibold tracking-tight">Wake and Mistake</h1>
+          <p class="mt-1 text-sm text-neutral-400">Sign in to continue</p>
+        </div>
+
+        <label for="login-email" class="mb-1.5 block text-sm text-neutral-300">Email</label>
+        <input id="login-email" type="email" autocomplete="username" required
+          class="mb-4 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-neutral-400"
+          placeholder="try the new hostel email" />
+
+        <label for="login-password" class="mb-1.5 block text-sm text-neutral-300">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" required
+          class="mb-6 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-neutral-100 outline-none focus:border-neutral-400" />
+
+        <p id="login-error" class="mb-4 rounded-lg border border-red-900 bg-red-950/60 px-3 py-2 text-sm text-red-300" role="alert" hidden></p>
+
+        <button id="login-submit" type="submit"
+          class="w-full rounded-lg bg-white py-2.5 font-medium text-neutral-900 transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60">
+          Sign in
+        </button>
+      </form>
+    </main>
+
+    <!-- Chat app -->
+    <div id="app-view" class="flex h-full overflow-hidden" hidden>
+      <!-- Sidebar: chat history -->
+      <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-black/60 md:hidden" hidden></div>
+      <aside id="sidebar"
+        class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-neutral-800 bg-neutral-900 transition-transform duration-200 md:static md:translate-x-0 md:hidden">
+        <div class="flex items-center gap-2 p-3">
+          <button id="sidebar-new-chat" type="button"
+            class="flex flex-1 items-center gap-2 rounded-lg border border-neutral-700 px-3 py-2 text-sm hover:bg-neutral-800">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg>
+            New chat
+          </button>
+          <button id="sidebar-close" type="button" class="rounded-lg p-2 text-neutral-400 hover:bg-neutral-800 md:hidden" aria-label="Close sidebar">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <p class="px-4 pb-1 pt-2 text-xs font-medium uppercase tracking-wider text-neutral-500">History</p>
+        <nav id="chat-list" class="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3"></nav>
+      </aside>
+
+      <!-- Main column -->
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2.5 sm:px-4">
+          <button id="sidebar-open" type="button" class="rounded-lg p-2 text-neutral-300 hover:bg-neutral-800" aria-label="Toggle chat history" title="Chats">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <h1 class="hidden sm:block"><button id="home-button" type="button" class="whitespace-nowrap rounded-lg px-1.5 py-1 font-semibold tracking-tight hover:bg-neutral-800" title="Home">Wake and Mistake</button></h1>
+
+          <div class="relative ml-1 sm:ml-3">
+            <label for="persona-select" class="sr-only">Persona</label>
+            <select id="persona-select"
+              class="cursor-pointer appearance-none rounded-lg border border-neutral-700 bg-neutral-900 py-1.5 pl-3 pr-8 text-sm font-medium outline-none hover:bg-neutral-800 focus:border-neutral-400">
+              <option value="sara">Sara</option>
+              <option value="preetum">Preetum</option>
+              <option value="gayrathe">Gayrathe</option>
+            </select>
+            <svg class="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
+          </div>
+
+          <div class="ml-auto flex items-center gap-1.5">
+            <button id="header-new-chat" type="button"
+              class="flex items-center gap-1.5 rounded-lg border border-neutral-700 px-2.5 py-1.5 text-sm hover:bg-neutral-800" title="New chat">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
+              <span class="hidden sm:inline">New Chat</span>
+            </button>
+            <button id="sign-out" type="button"
+              class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-neutral-300 hover:bg-neutral-800" title="Sign out">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>
+              <span class="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Message feed -->
+        <div id="messages" class="flex-1 overflow-y-auto">
+          <div id="empty-state" class="flex min-h-full flex-col items-center justify-center px-6 py-8 text-center">
+            <h2 class="max-w-xl text-xl font-semibold">Ask me to draft a simple email or complete a task you should be able to do yourself.</h2>
+            <p id="empty-persona" class="mt-2 max-w-md text-sm text-neutral-400"></p>
+            <div id="suggestions" class="mt-8 grid w-full max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-2">
+              <button type="button" data-prompt="Write a reply to this email:&#10;&#10;" class="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 hover:border-neutral-600 hover:bg-neutral-800">
+                <span class="block font-medium">Respond to an email</span>
+                <span class="block text-sm text-neutral-400">Paste an email and get a reply to send</span>
+              </button>
+              <button type="button" data-prompt="Draft an email to " class="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 hover:border-neutral-600 hover:bg-neutral-800">
+                <span class="block font-medium">Draft an email for me</span>
+                <span class="block text-sm text-neutral-400">Say who it's to and what it's about</span>
+              </button>
+              <button type="button" data-prompt="Rewrite this so it sounds more professional:&#10;&#10;" class="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 hover:border-neutral-600 hover:bg-neutral-800">
+                <span class="block font-medium">Make it sound professional</span>
+                <span class="block text-sm text-neutral-400">Tidy up a message or note</span>
+              </button>
+              <button type="button" data-prompt="Explain this simply: " class="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 hover:border-neutral-600 hover:bg-neutral-800">
+                <span class="block font-medium">Explain something</span>
+                <span class="block text-sm text-neutral-400">Get a quick, clear answer</span>
+              </button>
+            </div>
+          </div>
+          <div id="message-list" class="mx-auto w-full max-w-3xl space-y-6 px-4 py-6"></div>
+        </div>
+
+        <!-- Composer -->
+        <div class="border-t border-neutral-900 px-3 pb-3 pt-2 sm:px-4" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))">
+          <form id="composer" class="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-neutral-700 bg-neutral-900 p-2 focus-within:border-neutral-500">
+            <label for="prompt" class="sr-only">Message</label>
+            <textarea id="prompt" rows="1" placeholder="Message Wake and Mistake…"
+              class="max-h-52 min-h-[2.5rem] flex-1 resize-none bg-transparent px-2 py-2 text-[17px] leading-7 text-neutral-100 outline-none placeholder:text-neutral-500"></textarea>
+            <button id="send" type="submit" aria-label="Send"
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-neutral-900 transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400">
+              <svg id="send-icon" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+              <svg id="stop-icon" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+            </button>
+          </form>
+          <p class="mx-auto mt-1.5 max-w-3xl text-center text-[11px] text-neutral-500">
+            morning shift always make mistakes, check with ai
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
