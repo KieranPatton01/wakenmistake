@@ -18,7 +18,8 @@ FIREBASE_PROJECT_ID = "wake-mistake"
 # The only email allowed to use the Worker.
 ALLOWED_EMAIL = "reception@cowgatehostel.co.uk"
 # Comma-separated list of browser origins allowed to call the Worker.
-# Any http://localhost:<port> and http://127.0.0.1:<port> is always allowed.
+# For local testing, override it in worker/.dev.vars (git-ignored), e.g.
+#   ALLOWED_ORIGINS="http://localhost:5500"
 # Add your custom domain here later, e.g. "https://kieranpatton01.github.io,https://chat.example.com"
 ALLOWED_ORIGINS = "https://sararodriguez.co.uk,https://www.sararodriguez.co.uk,https://kieranpatton01.github.io"
 # Gemini model used for replies. Change this if Google retires the model.

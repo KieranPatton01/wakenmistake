@@ -3,7 +3,7 @@
 // POST /  { persona: "sara" | "preetum" | "gayrathe", messages: [{ role, content }] }
 //   Authorization: Bearer <Firebase ID token>
 //
-// 1. Handles CORS for localhost (any port) and the origins in ALLOWED_ORIGINS.
+// 1. Handles CORS for the origins in ALLOWED_ORIGINS only.
 // 2. Verifies the Firebase ID token (RS256 signature against Google's public
 //    keys, issuer, audience, expiry, issued-at, subject) and the allowlisted email.
 // 3. Maps the persona id to a hidden system prompt parsed from prompts.md.
@@ -58,12 +58,6 @@ function isAllowedOrigin(origin, env) {
     url = new URL(origin);
   } catch {
     return false;
-  }
-  if (
-    (url.protocol === "http:" || url.protocol === "https:") &&
-    (url.hostname === "localhost" || url.hostname === "127.0.0.1")
-  ) {
-    return true;
   }
   const allowed = String(env.ALLOWED_ORIGINS || "")
     .split(",")

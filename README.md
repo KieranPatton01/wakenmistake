@@ -93,7 +93,7 @@ Settings live in `worker/wrangler.toml` under `[vars]`:
 
 | Var | Purpose |
 |---|---|
-| `ALLOWED_ORIGINS` | Comma-separated sites allowed to call the Worker. Add your custom domain here, then `npx wrangler deploy`. Any `localhost` / `127.0.0.1` port is always allowed. |
+| `ALLOWED_ORIGINS` | Comma-separated sites allowed to call the Worker. Add your custom domain here, then `npx wrangler deploy`. Localhost is not allowed in production; for local testing set `ALLOWED_ORIGINS` in `worker/.dev.vars`. |
 | `ALLOWED_EMAIL` | The one account the Worker accepts. |
 | `FIREBASE_PROJECT_ID` | Firebase project whose tokens are accepted. |
 | `GEMINI_MODEL` | Model id (default is a fast free-tier model, about 0.5s to the first word). |
@@ -141,7 +141,7 @@ An unknown persona id falls back to Preetum.
 
 ## Running locally
 
-Terminal 1, the Worker on port 8787 (put `GEMINI_API_KEY=your-key` in `worker/.dev.vars`, which is git-ignored):
+Terminal 1, the Worker on port 8787 (put `GEMINI_API_KEY=your-key` and `ALLOWED_ORIGINS="http://localhost:5500"` in `worker/.dev.vars`, which is git-ignored, and add `http://localhost:8787` to the page's Content-Security-Policy `connect-src` while testing):
 
 ```powershell
 cd worker
