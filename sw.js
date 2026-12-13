@@ -3,7 +3,7 @@
 // are fetched network-first (so updates show up straight away) and fall back to
 // the cache. Requests to other origins (Firebase, CDNs, the Worker) are left alone.
 
-const CACHE = "wam-shell-v4";
+const CACHE = "wam-shell-v5";
 const SHELL = [
   "./",
   "./index.html",

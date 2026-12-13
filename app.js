@@ -335,7 +335,7 @@ function fillAssistant(wrap, message) {
   if (message.pending && !message.content) {
     content.innerHTML = '<div class="dots flex gap-1.5 py-2"><span></span><span></span><span></span></div>';
   } else {
-    renderMarkdown(content, message.content || "");
+    renderMarkdown(content, tidyReplies(message.content || "", message, !message.pending));
   }
   content.classList.toggle("stream-caret", !!message.pending && !!message.content);
 
@@ -373,10 +373,54 @@ function fillAssistant(wrap, message) {
     copy.type = "button";
     copy.className = "rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200";
     copy.textContent = "Copy";
-    copy.addEventListener("click", () => copyText(message.content, copy));
+    copy.addEventListener("click", () => copyText(tidyReplies(message.content, message, true), copy));
     actions.append(copy);
     body.append(actions);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Guest-reply tidy-up. The model labels ready-to-send replies as ```email or
+// ```message; these rules are enforced here too, because small models don't
+// always follow them:
+//   - no "Subject:" / "Re:" lines
+//   - "Dear" only with a real name, otherwise "Hello,"
+//   - emails end without a sign-off; other messages end "Regards, <persona>"
+// ---------------------------------------------------------------------------
+
+const GENERIC_NAME = /^(?:\[.*\]|guest|guests|traveller|traveler|customer|valued guest|sir|madam|sir\/madam|sir or madam|there|friend|all|team|name)?$/i;
+const SIGN_OFF = /^(?:kind |best |warm |many )?(?:regards|wishes|thanks|thank you|cheers|sincerely),?$/i;
+
+function tidyReply(body, kind, personaName, finished) {
+  let lines = body.replace(/\r\n/g, "\n").split("\n");
+  lines = lines.filter((l) => !/^\s*(subject|re)\s*:/i.test(l));
+  while (lines.length && !lines[0].trim()) lines.shift();
+
+  if (lines.length) {
+    const m = /^\s*(dear|hi|hello|hey)\b\s*(.*?)\s*,?\s*$/i.exec(lines[0]);
+    if (m && GENERIC_NAME.test(m[2].trim())) lines[0] = "Hello,";
+  }
+  if (!finished) return lines.join("\n");
+
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  // Remove an existing sign-off block (a "Regards,"-style line and whatever follows it).
+  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 6); i--) {
+    if (SIGN_OFF.test(lines[i].trim())) {
+      lines = lines.slice(0, i);
+      break;
+    }
+  }
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (kind === "message") lines.push("", "Regards,", personaName);
+  return lines.join("\n");
+}
+
+function tidyReplies(markdown, message, finished) {
+  const personaName = (PERSONAS[message.persona] || PERSONAS[DEFAULT_PERSONA]).name;
+  return markdown.replace(/```(email|message)[^\n]*\n([\s\S]*?)(```|$)/gi, (all, kind, body, close) => {
+    const tidy = tidyReply(body.replace(/\n$/, ""), kind.toLowerCase(), personaName, finished && close === "```");
+    return "```" + kind.toLowerCase() + "\n" + tidy + "\n" + close;
+  });
 }
 
 function renderMarkdown(container, text) {
@@ -612,6 +656,10 @@ async function requestReply(chat) {
     await readStream(response, controller.signal, (chunk) => {
       if (chunk.text) {
         reply.content += chunk.text;
+        schedulePaint();
+      }
+      if (typeof chunk.replace === "string") {
+        reply.content = chunk.replace;
         schedulePaint();
       }
       if (chunk.error) reply.error = chunk.error;

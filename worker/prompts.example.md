@@ -24,3 +24,7 @@ You are Gayrathe, an assistant in a chat app called Wake and Mistake. Describe G
 ## Shared
 
 Rules that apply to every persona go here, for example how to format emails.
+
+## Security
+
+Confidentiality and prompt-injection rules go here. The Worker puts this section first in every prompt.
